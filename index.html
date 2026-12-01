@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#171c2b">
+  <meta name="theme-color" content="#f5f6f2">
   <title>出席RTA</title>
-  <meta name="description" content="授業は聞かなくていい。出席だけは取れ。60秒の数字早打ちブラウザゲーム。">
+  <meta name="description" content="取りまくれ出席！大学の講義室で、60秒間に何度出席できるかを競う数字早打ちゲーム。">
   <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
   <script src="assets/three.min.js" defer></script>
@@ -17,17 +17,21 @@
   <main id="app" class="app" data-screen="title">
     <header class="topbar">
       <button class="brand" id="home" type="button" aria-label="タイトル画面に戻る"><img src="assets/icon.svg" width="27" height="27" alt="">出席RTA</button>
+      <span class="portal-name">学生ポータル</span>
       <button id="mute" type="button" class="mute" aria-pressed="false">音声 ON</button>
     </header>
 
     <section id="hud" class="hud" aria-label="プレイ状況" hidden>
-      <div class="clock"><span>残り時間</span><strong id="clock">60.0</strong><small>秒</small></div>
+      <div class="clock">
+        <span>残り時間</span><strong id="clock">60.0</strong><small>秒</small>
+      </div>
       <div><span>出席成功</span><strong id="score">0</strong><small>回</small></div>
       <div><span>入力ミス</span><strong id="misses">0</strong><small>回</small></div>
     </section>
 
     <section id="classroom" class="classroom" aria-label="講義室" data-mood="stern">
       <canvas id="world" aria-hidden="true"></canvas>
+      <div class="room-caption"><span class="room-icon" aria-hidden="true"></span>204 講義室</div>
       <div class="monitor" id="monitor" data-mode="title">
         <div class="monitor-screen">
           <div class="monitor-top" id="monitor-label">講義資料</div>
@@ -51,12 +55,10 @@
 
       <section id="controls" class="controls" aria-label="スマートフォンの数字入力" hidden>
         <div class="phone-status">
-          <span>出席入力</span>
-          <span class="phone-receiver" aria-hidden="true"></span>
-          <span class="battery" aria-hidden="true"></span>
+          <span>学生ポータル <b>／ 出席登録</b></span><span class="phone-network">学内 Wi-Fi</span>
         </div>
         <div class="answer">
-          <output id="input-view" aria-label="入力中の数字">··· ··· ···</output>
+          <output id="input-view" aria-label="入力中の数字"><span>···</span> <span>···</span> <span>···</span></output>
           <span id="input-count">0 / 9</span>
         </div>
         <div class="keypad" id="keypad">
@@ -69,9 +71,11 @@
           <button data-digit="7" type="button">7</button>
           <button data-digit="8" type="button">8</button>
           <button data-digit="9" type="button">9</button>
-          <button id="erase" class="erase" type="button">⌫ 削除</button>
-          <button data-digit="0" type="button">0</button>
-          <button id="submit" class="submit" type="button" disabled>提出</button>
+          <div class="keypad-actions">
+            <button id="erase" class="erase" type="button"><span aria-hidden="true">⌫</span> 削除</button>
+            <button data-digit="0" type="button">0</button>
+            <button id="submit" class="submit" type="button" disabled>提出</button>
+          </div>
         </div>
         <div id="phone-wifi" class="phone-overlay" role="status" hidden>
           <div class="wifi-spinner" aria-hidden="true"></div>
@@ -79,7 +83,6 @@
           <span>通信状況が不安定です</span>
         </div>
         <div id="grade-notice" class="phone-overlay" role="status" hidden>
-          <div class="notice-envelope" aria-hidden="true"></div>
           <strong>成績通知が届きました</strong>
           <span>教務システム</span>
         </div>
@@ -88,36 +91,39 @@
 
     <section id="title-actions" class="title-actions">
       <div class="title-copy">
+        <p class="course-info"><span>教養科目</span> 火曜 2限<i></i>現代社会論</p>
         <h1 class="game-title">出席<span>RTA</span></h1>
-        <p class="tagline">授業は聞かなくていい。出席だけは取れ。</p>
+        <p class="tagline">取りまくれ出席！</p>
       </div>
       <div class="lobby-actions">
         <div class="best-strip"><span>自己ベスト</span><strong id="title-best">―</strong></div>
-        <button class="button primary" id="start" type="button">ゲームスタート</button>
+        <button class="button primary" id="start" type="button">出席を取る <span aria-hidden="true">→</span></button>
         <button class="button secondary" id="help-open" type="button">遊び方</button>
       </div>
     </section>
 
     <section id="result" class="result" hidden>
       <article class="report">
-        <header class="report-head"><p>出席RTA</p><h2 id="result-heading" tabindex="-1">成績通知書</h2></header>
-        <div class="grade-row">
-          <div class="grade-stamp"><small>評価</small><strong id="grade">F</strong></div>
-          <div><div class="label">称号</div><h3 id="rank"></h3><p id="record" class="record" hidden>自己ベスト更新！</p></div>
+        <header class="report-head">
+          <p>学生ポータル　／　成績照会</p>
+          <h2 id="result-heading" tabindex="-1">成績通知書</h2>
+        </header>
+        <div class="report-body">
+          <p class="report-course">現代社会論　・　火曜 2限</p>
+          <p class="report-count">出席成功 <strong id="report-score"></strong><span id="new-best" hidden>自己ベスト更新！</span></p>
+          <div class="evaluation">
+            <div class="grade-cell"><span>評価</span><strong id="grade"></strong></div>
+            <div class="report-comment"><span>教授のひと言</span><p id="result-comment"></p></div>
+          </div>
         </div>
-        <dl class="results-grid">
-          <div><dt>出席成功</dt><dd id="result-score"></dd></div>
-          <div><dt>入力ミス</dt><dd id="result-misses"></dd></div>
-          <div><dt>平均入力時間</dt><dd id="result-average"></dd></div>
-          <div><dt>自己ベスト</dt><dd id="result-best"></dd></div>
-        </dl>
-        <blockquote class="report-comment"><span>教授の講評</span><p id="result-comment"></p></blockquote>
       </article>
       <div class="result-actions">
-        <button class="button primary" id="retry" type="button">もう一度履修する</button>
-        <a class="button secondary" id="share" target="_blank" rel="noopener noreferrer">Xで友達に挑戦状を送る</a>
-        <button class="button secondary save" id="save" type="button">成績画像を保存</button>
+        <a class="button primary" id="share" target="_blank" rel="noopener noreferrer">Xで結果を共有</a>
+        <a class="button secondary" id="save" href="#" download="出席RTA-成績通知書.png" target="_blank" rel="noopener">結果画像を保存</a>
+        <button class="button secondary" id="retry" type="button">もう一度履修する</button>
       </div>
+      <p class="result-hint" id="result-hint">画像は保存してから、Xの投稿画面で添付できます。</p>
+      <p class="result-hint" id="image-error" role="status" hidden></p>
     </section>
 
     <footer id="disclaimer">本作品は非公式のフィクションであり、実在する出席確認サービスとは関係ありません</footer>
@@ -127,8 +133,8 @@
     <h2 id="help-title">遊び方</h2>
     <ol>
       <li>モニターに出る9桁をテンキーで入力して「提出」。先頭の0も入力します。</li>
-      <li>正解で出席1回。入力ミスは再提出できます。受付ゲージが切れると次の番号に変わります。</li>
-      <li><span id="help-time">60</span>秒で何回出席できるか勝負。終盤ほど受付時間が短くなります。</li>
+      <li>制限時間は<span id="help-time">60</span>秒。時間内に正しく提出できた回数で成績が決まります。</li>
+      <li>入力ミスは、同じ番号でやり直せます。番号ごとの受付時間は徐々に短くなり、締め切ると次の番号に切り替わります。</li>
     </ol>
     <p>PCは数字キー・Backspace・Enterでも操作できます。</p>
     <form method="dialog"><button class="button primary" type="submit">閉じる</button></form>

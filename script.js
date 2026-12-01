@@ -4,13 +4,13 @@ const SETTINGS = {
   countdownSeconds: 3,
   publicUrl: "",
   windows: [
-    { from: 0, seconds: 6 },
-    { from: 15, seconds: 5 },
-    { from: 30, seconds: 4 },
-    { from: 45, seconds: 3 },
+    { from: 0, seconds: 9 },
+    { from: 15, seconds: 8 },
+    { from: 30, seconds: 7 },
+    { from: 45, seconds: 6 },
   ],
-  slides: { atSeconds: [12, 37], durationMs: 800 },
-  wifi: { eligibleAfterSeconds: [18, 43], durationMs: 1000 },
+  slides: { atSeconds: [15, 40], durationMs: 800 },
+  wifi: { eligibleAfterSeconds: [22, 46], durationMs: 1000 },
   urgentSeconds: 10,
   speech: {
     opening: ["今から出席を取ります！！", "番号を打った回数が多いほど、好成績をつけます！！"],
@@ -25,12 +25,12 @@ const SETTINGS = {
     ["本日の講義テーマ", "資料を読み解くための視点"],
   ],
   grades: [
-    { min: 25, grade: "S", rank: "出席の化身", comment: "授業内容は何も覚えていませんが、出席だけは完璧です。" },
-    { min: 20, grade: "A", rank: "フル単確定演出", comment: "出席に対する熱意だけは認めます。" },
-    { min: 15, grade: "B", rank: "出席ガチ勢", comment: "その熱意を勉強にも向けましょう。" },
-    { min: 10, grade: "C", rank: "単位ギリギリ大学生", comment: "単位を与えるか検討します。" },
-    { min: 5, grade: "D", rank: "再履", comment: "来年度もお会いしましょう。" },
-    { min: 0, grade: "F", rank: "教授に存在を忘れられた人", comment: "あなた、履修登録していますか？" },
+    { min: 20, grade: "S", comment: "すんばらしい　真面目" },
+    { min: 16, grade: "A", comment: "いいね！" },
+    { min: 12, grade: "B", comment: "うーん普通　ちょっと授業聞いてた？" },
+    { min: 8, grade: "C", comment: "単位取れればいいやって思ってそう" },
+    { min: 4, grade: "D", comment: "授業半分くらいから単位を諦めましたね？あなた！" },
+    { min: 0, grade: "F", comment: "まあ、来年あるしね" },
   ],
 };
 
@@ -42,14 +42,18 @@ const titleContent = monitorContent.innerHTML;
 const classroom = byId("classroom");
 const controls = byId("controls");
 const submitButton = byId("submit");
+const inputView = byId("input-view");
+const inputGroups = inputView.querySelectorAll("span");
+const inputCount = byId("input-count");
+const saveLink = byId("save");
+const imageError = byId("image-error");
 const keypad = byId("keypad");
 const keys = keypad.querySelectorAll("button");
 const track = byId("window-track");
 const fill = byId("window-fill");
 const clock = byId("clock");
 const countdown = byId("countdown");
-const durationMs = SETTINGS.durationSeconds * 1000;
-const bestKey = "shusseki-rta.best";
+const bestKey = "shusseki-rta.best.campus." + SETTINGS.durationSeconds;
 const muteKey = "shusseki-rta.muted";
 const subtitle = byId("subtitle");
 const gradeNotice = byId("grade-notice");
@@ -64,7 +68,8 @@ let report;
 let audio;
 let lastCountdown;
 let countdownEnd;
-let currentVoice;
+const openingKey = "shusseki-rta.opening-seen";
+let seenOpening = readStorage(openingKey) === "1" || readBest() !== null;
 let best = readBest();
 let muted = readStorage(muteKey) === "1";
 
@@ -97,6 +102,7 @@ function syncSound() {
 }
 
 const tones = {
+  digit: [[580, 0, .035]],
   tick: [[440, 0, .08]],
   go: [[660, 0, .11], [880, .10, .12]],
   correct: [[523, 0, .075], [659, .055, .085], [880, .11, .15]],
@@ -171,12 +177,6 @@ function playDeskImpact() {
   knock.start(now);
 }
 
-function stopVoice() {
-  if (!currentVoice) return;
-  currentVoice = null;
-  window.speechSynthesis.cancel();
-}
-
 function showSubtitle(text) {
   subtitle.replaceChildren();
   for (const phrase of text.match(/[^、]+、?/g) ?? []) {
@@ -188,22 +188,6 @@ function showSubtitle(text) {
   window.lectureWorld?.setTalking(Boolean(text));
 }
 
-function speak(text) {
-  const synthesis = window.speechSynthesis;
-  if (muted || !synthesis || !window.SpeechSynthesisUtterance) return;
-  const voice = synthesis.getVoices().find((item) => item.localService && /^ja(?:-|$)/i.test(item.lang));
-  if (!voice) return;
-  const line = new SpeechSynthesisUtterance(text);
-  line.voice = voice;
-  line.lang = voice.lang;
-  line.pitch = .78;
-  line.rate = 1.45;
-  line.onend = line.onerror = () => {
-    if (currentVoice === line) currentVoice = null;
-  };
-  currentVoice = line;
-  synthesis.speak(line);
-}
 
 // スキップや画面遷移のたびに、残りの演出予約をまとめて解除する。
 function sceneCue(afterMs, action) {
@@ -217,7 +201,7 @@ function sceneCue(afterMs, action) {
 function showScreen(next) {
   for (const timer of sceneTimers) clearTimeout(timer);
   sceneTimers.clear();
-  stopVoice();
+
   showSubtitle("");
   gradeNotice.hidden = true;
   phoneWifi.hidden = true;
@@ -262,8 +246,11 @@ function showTitle() {
 }
 
 function showOpening() {
+  if (seenOpening) return startCountdown();
+  seenOpening = true;
+  saveStorage(openingKey, 1);
   enableSound();
-  if (!muted) window.speechSynthesis?.getVoices();
+
   resetGame();
   showScreen("opening");
   showMonitor("opening", "講義資料", '<div class="opening-slide"><strong>【本日の成績評価】</strong><div>出席回数：100％</div><div>授業の理解度：0％</div></div>',
@@ -272,11 +259,11 @@ function showOpening() {
   sceneCue(2000, () => {
     playDeskImpact();
     showSubtitle(SETTINGS.speech.opening[0]);
-    speak(SETTINGS.speech.opening[0]);
+
   });
   sceneCue(3350, () => {
     showSubtitle(SETTINGS.speech.opening[1]);
-    speak(SETTINGS.speech.opening[1]);
+
   });
   sceneCue(5150, () => {
     showSubtitle("");
@@ -299,11 +286,19 @@ function formatCode(number) {
 function renderInput() {
   const input = round?.input ?? "";
   const unlocked = screen === "play" && game.phase === "code";
-  byId("input-view").textContent = formatCode(input.padEnd(9, "·"));
-  byId("input-count").textContent = input.length + " / 9";
+  const ready = unlocked && input.length === 9;
+  const digits = input.padEnd(9, "·");
+  const currentGroup = Math.floor(input.length / 3);
+  inputGroups.forEach((group, index) => {
+    const text = digits.slice(index * 3, index * 3 + 3);
+    if (group.textContent !== text) group.textContent = text;
+    group.classList.toggle("current-group", unlocked && index === currentGroup);
+  });
+  inputCount.textContent = input.length + " / 9";
+  inputView.parentElement.classList.toggle("is-ready", ready);
   controls.classList.toggle("locked", !unlocked);
   for (const key of keys) key.disabled = !unlocked;
-  submitButton.disabled = !unlocked || input.length !== 9;
+  submitButton.disabled = !ready;
   phoneWifi.hidden = !(screen === "play" && game.phase === "wifi");
 }
 
@@ -315,7 +310,7 @@ function renderStats() {
 function resetGame() {
   cancelAnimationFrame(frame);
   round = null;
-  game = { score: 0, misses: 0, totalInputMs: 0, slide: 0, wifi: 0, timeouts: 0, urgent: false, phase: "countdown" };
+  game = { score: 0, misses: 0, slide: 0, wifi: 0, timeouts: 0, urgent: false, phase: "countdown" };
   monitor.classList.remove("flash", "flash-error");
   clock.textContent = SETTINGS.durationSeconds.toFixed(1);
   renderStats();
@@ -335,7 +330,11 @@ function startCountdown() {
 
 function nextCode(at) {
   const seconds = (at - game.start) / 1000;
-  const rule = SETTINGS.windows.findLast((item) => seconds >= item.from) ?? SETTINGS.windows[0];
+  let rule = SETTINGS.windows[0];
+  for (const windowRule of SETTINGS.windows) {
+    if (seconds < windowRule.from) break;
+    rule = windowRule;
+  }
   const windowMs = rule.seconds * 1000;
   let code = "";
   for (let i = 0; i < 9; i++) code += Math.floor(Math.random() * 10);
@@ -372,11 +371,24 @@ function feedback(message, mood, at) {
 
 function startPlay(at) {
   game.start = at;
-  game.end = at + durationMs;
+  game.end = at + SETTINGS.durationSeconds * 1000;
   showScreen("play");
   nextCode(at);
   say("");
   playSound("go");
+}
+
+function renderClock(now) {
+  const remainingMs = Math.max(0, game.end - now);
+  const urgent = remainingMs <= SETTINGS.urgentSeconds * 1000;
+  if (game.urgent !== urgent) {
+    game.urgent = urgent;
+    app.classList.toggle("urgent", urgent);
+    window.lectureWorld?.setUrgent(urgent);
+    if (urgent) playSound("urgent");
+  }
+  const remaining = (Math.ceil(remainingMs / 100) / 10).toFixed(1);
+  if (clock.textContent !== remaining) clock.textContent = remaining;
 }
 
 function showSlide(at) {
@@ -442,18 +454,11 @@ function advance(now) {
     }
   }
 
-  if (!game.urgent && game.end - now <= SETTINGS.urgentSeconds * 1000) {
-    game.urgent = true;
-    app.classList.add("urgent");
-    window.lectureWorld?.setUrgent(true);
-    playSound("urgent");
-  }
   if (game.feedbackEnd && now >= game.feedbackEnd) {
     game.feedbackEnd = 0;
     if (game.phase === "code") say("");
   }
-  const remaining = (Math.ceil((game.end - now) / 100) / 10).toFixed(1);
-  if (clock.textContent !== remaining) clock.textContent = remaining;
+  renderClock(now);
   if (game.phase === "code") {
     updateGauge(Math.min(1, (round.end - now) / round.windowMs));
   }
@@ -485,6 +490,7 @@ function handleInput(action) {
     round.input = round.input.slice(0, -1);
   } else if (round.input.length < 9) {
     round.input += action;
+    playSound("digit");
   }
   renderInput();
 }
@@ -501,7 +507,6 @@ function submitAnswer(now) {
   }
 
   game.score++;
-  game.totalInputMs += Math.max(0, now - round.started);
   renderStats();
   flashFeedback(true);
   playSound("correct");
@@ -517,19 +522,16 @@ function submitAnswer(now) {
 
 function shareUrl(result) {
   const message = [
-    "【出席RTA 成績通知書】",
-    "",
-    "出席成功：" + result.score + "回",
+    "出席RTAで" + result.score + "回出席！",
     "成績評価：" + result.grade,
-    "称号：" + result.rank,
+    "教授「" + result.comment + "」",
     "",
-    "大学生なら俺の記録を超えられるよな？",
-    "",
-    "#出席RTA",
+    "あなたは何回出席できる？ #出席RTA",
   ].join("\n");
   const url = new URL("https://x.com/intent/tweet");
   url.searchParams.set("text", message);
-  const publicUrl = SETTINGS.publicUrl || (["http:", "https:"].includes(location.protocol) ? location.origin + location.pathname : "");
+  const pagePath = location.pathname.replace(/\/index\.html$/, "/");
+  const publicUrl = SETTINGS.publicUrl || (["http:", "https:"].includes(location.protocol) ? location.origin + pagePath : "");
   if (publicUrl) url.searchParams.set("url", publicUrl);
   return url.href;
 }
@@ -548,36 +550,24 @@ function finish() {
   const rating = SETTINGS.grades.find((grade) => game.score >= grade.min);
   const previousBest = readBest();
   if (previousBest !== null) best = Math.max(best ?? 0, previousBest);
-  const newRecord = best === null || game.score > best;
-  if (newRecord) {
+  const improved = best !== null && game.score > best;
+  if (best === null || improved) {
     best = game.score;
     saveStorage(bestKey, best);
   }
 
-  report = {
-    ...rating,
-    score: game.score,
-    misses: game.misses,
-    average: game.score ? (game.totalInputMs / game.score / 1000).toFixed(2) + " 秒" : "―",
-    best,
-  };
-
-  const fields = {
-    grade: report.grade,
-    rank: report.rank,
-    "result-score": report.score + " 回",
-    "result-misses": report.misses + " 回",
-    "result-average": report.average,
-    "result-best": report.best + " 回",
-    "result-comment": report.comment,
-  };
-  for (const [id, text] of Object.entries(fields)) byId(id).textContent = text;
-  byId("record").hidden = !newRecord;
+  report = { grade: rating.grade, comment: rating.comment, score: game.score, improved };
+  byId("grade").textContent = report.grade;
+  byId("report-score").textContent = report.score + " 回";
+  byId("new-best").hidden = !report.improved;
+  byId("result-comment").textContent = report.comment;
   byId("share").href = shareUrl(report);
+  saveLink.href = "#";
+  imageError.hidden = true;
   sceneCue(160, () => {
     playDeskImpact();
     showSubtitle(SETTINGS.speech.finish);
-    speak(SETTINGS.speech.finish);
+
   });
   sceneCue(700, () => {
     gradeNotice.hidden = false;
@@ -590,49 +580,70 @@ function finish() {
   });
 }
 
-function saveImage() {
+function createReportImage(result) {
   const canvas = document.createElement("canvas");
-  canvas.width = 900;
-  canvas.height = 620;
+  canvas.width = 1200;
+  canvas.height = 675;
   const ctx = canvas.getContext("2d");
-  if (!ctx) return;
-  const ink = "#25283b";
-  const stamp = "#9b382e";
+  if (!ctx) return null;
+  const green = "#21584b";
+  const ink = "#202d2a";
+  const font = '"Hiragino Sans", "Yu Gothic", Meiryo, sans-serif';
 
-  function write(text, x, y, size, color = ink) {
-    ctx.font = "bold " + size + "px sans-serif";
+  function write(text, x, y, size, weight, color, maxWidth = 1030) {
+    ctx.font = weight + " " + size + "px " + font;
     ctx.fillStyle = color;
-    ctx.fillText(text, x, y, 790);
+    ctx.fillText(text, x, y, maxWidth);
   }
 
-  ctx.fillStyle = "#fff2d8";
-  ctx.fillRect(0, 0, 900, 620);
-  ctx.strokeStyle = "#a47d52";
-  ctx.lineWidth = 4;
-  ctx.strokeRect(22, 22, 856, 576);
-  write("出席RTA", 54, 82, 28);
-  write("成績通知書", 54, 153, 59);
-  ctx.fillStyle = "#a47d52";
-  ctx.fillRect(54, 177, 792, 3);
-  ctx.strokeStyle = stamp;
-  ctx.beginPath();
-  ctx.arc(113, 264, 51, 0, Math.PI * 2);
-  ctx.stroke();
-  write("評価", 92, 251, 21, stamp);
-  write(report.grade, 95, 296, 54, stamp);
-  write("称号", 192, 245, 25);
-  write(report.rank, 192, 293, 38);
-  write("出席成功　" + report.score + " 回", 54, 374, 32);
-  write("入力ミス　" + report.misses + " 回", 460, 374, 32);
-  write("平均入力時間　" + report.average, 54, 434, 30);
-  write("自己ベスト　" + report.best + " 回", 460, 434, 30);
-  write("教授の講評", 54, 509, 22, stamp);
-  write(report.comment, 54, 550, 27);
+  ctx.fillStyle = "#f9faf7";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = green;
+  ctx.fillRect(0, 0, 1200, 14);
+  write("学生ポータル　／　出席RTA", 72, 92, 28, 600, green);
+  write("成績通知書", 68, 194, 65, 700, ink);
+  write("現代社会論　・　火曜 2限", 73, 246, 29, 500, ink);
+  ctx.fillStyle = "#bcc9c4";
+  ctx.fillRect(72, 285, 1056, 2);
+  write("評価", 76, 365, 29, 600, green);
+  write(result.grade, 67, 515, 155, 600, green);
+  ctx.fillStyle = "#dce2de";
+  ctx.fillRect(282, 327, 2, 200);
+  write("教授のひと言", 330, 365, 29, 600, green);
+  // Use the same unmodified comment, wrapping at Japanese character boundaries.
+  ctx.font = "600 41px " + font;
+  let line = "", y = 446;
+  for (const char of result.comment) {
+    if (line && ctx.measureText(line + char).width > 790) {
+      write(line, 329, y, 41, 600, ink);
+      line = ""; y += 58;
+    }
+    line += char;
+  }
+  write(line, 329, y, 41, 600, ink);
+  ctx.fillStyle = "#bcc9c4";
+  ctx.fillRect(72, 567, 1056, 2);
+  ctx.textAlign = "right";
+  write("出席成功　" + result.score + " 回" + (result.improved ? "　自己ベスト更新！" : ""), 1128, 624, 28, 650, green);
+  ctx.textAlign = "left";
+  write("#出席RTA", 72, 624, 28, 600, green);
+  return canvas.toDataURL("image/png");
+}
 
-  const link = document.createElement("a");
-  link.download = "出席RTA-成績通知書.png";
-  link.href = canvas.toDataURL("image/png");
-  link.click();
+function prepareImageDownload(event) {
+  if (!report || saveLink.getAttribute("href") !== "#") return;
+  try {
+    const image = createReportImage(report);
+    if (image?.startsWith("data:image/png")) {
+      saveLink.href = image;
+      return;
+    }
+  } catch {
+    // Keep the result and X link available if the browser blocks image export.
+  }
+  event.preventDefault();
+  imageError.textContent = "このブラウザで画像を作成できませんでした。";
+  imageError.hidden = false;
 }
 
 byId("start").addEventListener("click", showOpening);
@@ -640,13 +651,13 @@ byId("ready").addEventListener("click", startCountdown);
 byId("retry").addEventListener("click", startCountdown);
 byId("home").addEventListener("click", showTitle);
 byId("help-open").addEventListener("click", () => byId("help").showModal());
-byId("save").addEventListener("click", saveImage);
+saveLink.addEventListener("click", prepareImageDownload);
 byId("mute").addEventListener("click", () => {
   muted = !muted;
   saveStorage(muteKey, muted ? 1 : 0);
   syncSound();
   if (muted) {
-    stopVoice();
+
     audio?.suspend().catch(() => {});
   } else {
     enableSound();

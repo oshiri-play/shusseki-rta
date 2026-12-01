@@ -22,7 +22,7 @@ window.buildLectureModels = function buildLectureModels(THREE, scene) {
     if (!cache.has(key)) {
       const source = create();
       const shape = source.index ? source.toNonIndexed() : source;
-      shape.computeVertexNormals();
+      if (!shape.attributes.normal) shape.computeVertexNormals();
       cache.set(key, shape);
       if (shape !== source) source.dispose();
     }
@@ -133,41 +133,39 @@ window.buildLectureModels = function buildLectureModels(THREE, scene) {
 
   const room = joint(scene, "Lecture hall architecture");
   const furniture = joint(scene, "Lecture room furniture");
-  const wood = "#b88053", maple = "#dfb184", edge = "#7b5848", steel = "#53636b";
-  const cream = "#f0dec0", peach = "#d7bb96", trim = "#877a66";
+  const maple = "#d9d9d1", edge = "#919993", steel = "#596368";
+  const cream = "#e1e1d9", peach = "#c6cac4";
   const wallZ = -.56;
-  box(room, "#bdac93", 0, -.115, 4.5, 12.1, .22, 11);
+  box(room, "#a9aaa6", 0, -.115, 4.5, 12.1, .22, 11);
   box(room, cream, 0, 2.35, wallZ, 12, 4.7, .16);
-  box(room, "#e5cfac", 5.95, 2.35, 4.4, .16, 4.7, 10);
-  box(room, "#f4e5cf", -5.95, 2.35, 4.4, .16, 4.7, 10);
-  box(room, "#d3c7b0", 0, 4.7, 4.4, 12.1, .14, 10.1);
+  box(room, "#dedfd9", 5.95, 2.35, 4.4, .16, 4.7, 10);
+  box(room, "#e6e8e4", -5.95, 2.35, 4.4, .16, 4.7, 10);
+  box(room, "#e0e2de", 0, 4.7, 4.4, 12.1, .14, 10.1);
   for (let x = -6; x <= 6; x += 1.2) {
-    box(room, "#a79d89", x, 4.618, 4.4, .022, .015, 10);
-    box(room, "#a3927d", x, -.001, 4.4, .012, .014, 10);
+    box(room, "#b7bbb6", x, 4.618, 4.4, .022, .015, 10);
+    box(room, "#959c97", x, -.001, 4.4, .012, .014, 10);
   }
   for (let z = 0; z < 10; z += 1.2) {
-    box(room, "#ad9f8d", 0, -.001, z, 12, .014, .013);
-    box(room, "#b5a993", 0, 4.62, z, 12, .015, .022);
+    box(room, "#9ba19b", 0, -.001, z, 12, .014, .013);
+    box(room, "#bfc1bc", 0, 4.62, z, 12, .015, .022);
   }
   for (const x of [-3.45, .1, 3.5]) {
     for (const z of [.9, 3.6, 6.4]) {
-      box(room, "#918c7f", x, 4.585, z, 1.84, .09, .38);
-      box(room, "#fff2d8", x, 4.53, z, 1.69, .03, .29);
+      box(room, "#b1b7b4", x, 4.585, z, 1.84, .09, .38);
+      box(room, "#f8faf6", x, 4.53, z, 1.69, .03, .29);
     }
   }
-  // Ash veneer below the display, cream acoustic panels above. Alternating boards
-  // take the window light differently and give a cubic classroom a human scale.
-  box(room, "#ae8765", 0, .68, -.43, 11.9, 1.36, .12);
-  for (let i = 0; i < 61; i++) {
-    const x = -5.8 + i * .194;
-    box(room, ["#c89d75", "#cfaa80", "#c3a079"][i % 3], x, .68, -.351, .181, 1.32, .045);
-  }
-  box(room, trim, 0, 1.36, -.36, 11.94, .055, .16);
-  box(room, "#766e60", 0, .07, -.345, 11.94, .14, .15);
-  box(room, "#a99b86", 0, 4.4, -.36, 11.95, .24, .22);
-  for (let x = -5.5; x < 6; x += 1.1) {
-    box(room, "#cebea3", x, 2.88, -.468, .012, 2.92, .016);
-  }
+  // Painted acoustic wall, skirting, and a two-panel sliding chalkboard.
+  box(room, "#717a77", 0, .075, -.41, 11.9, .15, .085);
+  for (let x = -5.25; x < 6; x += 1.5) box(room, "#c8cac3", x, 2.36, -.468, .011, 4.4, .02);
+  box(room, "#a3aaa7", .04, 2.52, -.36, 6.92, 1.72, .10);
+  for (const x of [-1.66, 1.74]) box(room, "#36564d", x, 2.52, -.293, 3.35, 1.60, .05);
+  box(room, "#afb4b0", .04, 1.67, -.24, 6.94, .045, .22);
+  box(room, "#dfdcd2", 2.16, 1.70, -.19, .12, .025, .032);
+  box(room, "#76745f", 2.44, 1.72, -.19, .20, .06, .085);
+  const boardFace = new THREE.Mesh(new THREE.PlaneGeometry(2.78, 1.23), new THREE.MeshBasicMaterial());
+  boardFace.position.set(1.78, 2.52, -.259);
+  room.add(boardFace);
   // Front corner glazing; the panes show layered treetops and sunlit buildings.
   box(room, "#81998e", -4.71, 2.75, -.35, 1.94, 2.64, .12);
   box(room, "#b9dce0", -4.71, 2.75, -.27, 1.82, 2.51, .035);
@@ -178,28 +176,28 @@ window.buildLectureModels = function buildLectureModels(THREE, scene) {
   for (let i = 0; i < 7; i++) {
     ball(room, ["#7b9a83", "#91ad8f", "#a3b593"][i % 3], -5.47 + .244 * i, 1.7 + Math.sin(i) * .06, -.19, .28, .29, .07);
   }
-  for (const x of [-5.65, -4.73, -3.77]) box(room, "#d7d3be", x, 2.75, -.09, .068, 2.65, .15);
-  for (const y of [1.46, 2.64, 4.03]) box(room, "#d9d7c7", -4.71, y, -.09, 1.97, .072, .15);
-  box(room, "#edcea6", -4.71, 1.405, -.04, 2.06, .10, .28);
+  for (const x of [-5.65, -4.73, -3.77]) box(room, "#c9d0cd", x, 2.75, -.09, .068, 2.65, .15);
+  for (const y of [1.46, 2.64, 4.03]) box(room, "#d7dcd9", -4.71, y, -.09, 1.97, .072, .15);
+  box(room, "#c9cfca", -4.71, 1.405, -.04, 2.06, .10, .28);
   for (const z of [1.6, 4.2, 6.8]) {
     box(room, "#83a0a0", -5.82, 2.65, z, .12, 2.28, 2.28);
     box(room, "#c6e2da", -5.74, 2.65, z, .04, 2.14, 2.14);
-    for (const dy of [-1.1, .02, 1.1]) box(room, "#e5dcc8", -5.67, 2.65 + dy, z, .13, .07, 2.31);
-    box(room, "#d0cbb8", -5.67, 2.65, z, .13, 2.3, .065);
+    for (const dy of [-1.1, .02, 1.1]) box(room, "#d7dcd8", -5.67, 2.65 + dy, z, .13, .07, 2.31);
+    box(room, "#c6cbc9", -5.67, 2.65, z, .13, 2.3, .065);
     box(room, peach, -5.66, 1.47, z, .34, .10, 2.45);
   }
   // Classroom door with a narrow safety-glass window and a lever handle.
-  box(room, "#8e7d68", 4.12, 1.36, -.22, 1.73, 2.72, .17);
-  box(room, "#ba986e", 4.12, 1.30, -.105, 1.56, 2.56, .08);
+  box(room, "#909792", 4.12, 1.36, -.22, 1.73, 2.72, .17);
+  box(room, "#b0b5ae", 4.12, 1.30, -.105, 1.56, 2.56, .08);
   box(room, "#3c5055", 3.81, 1.75, -.051, .40, 1.17, .035);
   box(room, "#8aa69f", 3.81, 1.78, -.022, .33, 1.04, .028);
   box(room, "#c0c7ac", 3.81, 1.96, -.002, .32, .46, .014);
   box(room, "#5a5a55", 4.67, 1.06, -.033, .105, .28, .043);
   rod(room, "#d0c5a6", [4.68, 1.12, .037], [4.47, 1.12, .037], .031);
-  for (let i = 0; i < 4; i++) box(room, "#947c60", 4.08, .29 + i * .07, -.041, .64, .023, .012);
+  for (let i = 0; i < 4; i++) box(room, "#777f79", 3.96, .29 + i * .07, -.041, .64, .023, .012);
   // Analogue clock, including all twelve ticks and the minute hand.
   rod(room, "#554e4c", [2.26, 3.67, -.43], [2.26, 3.67, -.27], .337, .337, 32);
-  rod(room, "#f9eed5", [2.26, 3.67, -.26], [2.26, 3.67, -.24], .307, .307, 32);
+  rod(room, "#f1f2eb", [2.26, 3.67, -.26], [2.26, 3.67, -.24], .307, .307, 32);
   for (let i = 0; i < 12; i++) {
     const a = i * Math.PI / 6;
     box(room, "#676967", 2.26 + Math.sin(a) * .258, 3.67 + Math.cos(a) * .258,
@@ -233,37 +231,37 @@ window.buildLectureModels = function buildLectureModels(THREE, scene) {
       for (const offset of [-.26, .26]) box(furniture, steel, legX, .38, z + offset, .052, .67, .053);
       box(furniture, "#585e60", legX, .06, z, .083, .07, .66);
     }
-    if (chair) {
+    if (!chair) return;
+    for (const offset of [-width * .34, 0, width * .34]) {
+      const chairX = x + offset;
       const cz = z + .63;
-      box(furniture, "#a26848", x, .46, cz, .56, .063, .47);
-      box(furniture, "#cb9063", x, .74, cz + .21, .57, .28, .046, -.09);
+      box(furniture, "#404b50", chairX, .46, cz, .56, .063, .47);
+      box(furniture, "#4a5559", chairX, .74, cz + .21, .57, .28, .046, -.09);
       for (const sign of [-1, 1]) {
-        rod(furniture, steel, [x + sign * .20, .04, cz + .17], [x + sign * .20, .86, cz + .22], .025);
-        rod(furniture, steel, [x + sign * .20, .04, cz - .18], [x + sign * .20, .46, cz - .13], .025);
+        rod(furniture, steel, [chairX + sign * .20, .04, cz + .17], [chairX + sign * .20, .86, cz + .22], .025);
+        rod(furniture, steel, [chairX + sign * .20, .04, cz - .18], [chairX + sign * .20, .46, cz - .13], .025);
       }
     }
   }
-  for (const z of [2.65, 4.3, 6.15]) {
-    studentDesk(-3.88, z, 2.55, true);
-    studentDesk(3.83, z, 2.49, true);
+  for (const z of [2.55, 3.96, 5.37, 6.78, 8.19]) {
+    studentDesk(-2.68, z, 4.18, true);
+    studentDesk(2.68, z, 4.18, true);
   }
-  studentDesk(.05, 4.24, 2.86, false);
   // A notebook on the player's desk, with handwritten rulings and a pencil.
-  box(furniture, "#73574c", -.89, .798, 4.08, .43, .028, .54, 0, -.12);
-  box(furniture, "#eee1bf", -.89, .817, 4.08, .415, .014, .525, 0, -.12);
+  box(furniture, "#73574c", -.89, .798, 3.96, .43, .028, .54, 0, -.12);
+  box(furniture, "#eeeee7", -.89, .817, 3.96, .415, .014, .525, 0, -.12);
   for (let i = 0; i < 6; i++) box(furniture, "#b7b9a9", -.89 - i * .004, .826, 3.90 + i * .063, .33, .004, .006, 0, -.12);
   rod(furniture, "#b57b35", [-.58, .808, 3.91], [-.52, .808, 4.32], .013, .013, 6);
 
   const desk = joint(scene, "Professor's lectern", 1.25, 0, 1.12);
-  box(desk, "#584c44", 0, .065, .03, 1.46, .13, .69);
-  box(desk, "#a67955", 0, .55, .025, 1.39, .88, .60);
-  box(desk, "#bc8d61", 0, .56, .339, 1.30, .74, .035);
-  for (let i = 0; i < 15; i++) {
-    box(desk, i % 3 === 0 ? "#c79e70" : "#bf9064", -.606 + i * .086, .56, .364, .071, .69, .024);
-  }
-  box(desk, "#74523e", 0, .97, 0, 1.59, .086, .80);
-  box(desk, "#d8a575", 0, 1.029, 0, 1.66, .063, .84);
-  box(desk, "#e6bf90", 0, 1.058, 0, 1.60, .012, .79);
+  box(desk, "#57615d", 0, .065, .03, 1.46, .13, .69);
+  box(desk, "#aaafa7", 0, .55, .025, 1.39, .88, .60);
+  box(desk, "#c1c4bd", 0, .56, .339, 1.30, .74, .035);
+  box(desk, "#a3a8a1", 0, .55, .367, 1.20, .65, .016);
+  for (let i = 0; i < 5; i++) box(desk, "#535b59", .35, .42 + i * .035, .39, .24, .009, .016);
+  box(desk, "#767b75", 0, .97, 0, 1.59, .086, .80);
+  box(desk, "#b3a68d", 0, 1.029, 0, 1.66, .063, .84);
+  box(desk, "#cfbfa2", 0, 1.058, 0, 1.60, .012, .79);
   // AV controls and a stack of handouts.
   box(desk, "#454f53", .46, .90, .345, .26, .084, .055);
   for (let i = 0; i < 3; i++) ball(desk, i === 2 ? "#b3ddb5" : "#798c89", .39 + i * .07, .90, .377, .017, .013, .011);
@@ -278,15 +276,15 @@ window.buildLectureModels = function buildLectureModels(THREE, scene) {
   lid.rotation.x = .23;
   panel(lid, "#445462", 0, .145, 0, .46, .291, .029, .014);
   box(lid, "#758997", 0, .15, -.018, .407, .236, .010);
-  for (let i = 0; i < 3; i++) box(lid, ["#e9ce81", "#c77351", "#8eaca9"][i], -.022 + i * .021,
-    .157 + (i % 2) * .015, .023, .02, .032, .007, 0, 0, -.25);
+  box(lid, "#a4aba7", .126,.048,.023,.103,.037,.007);
 
   const professor = joint(scene, "Professor", 1.25, 0, .65);
   const torso = joint(professor, "Torso", 0, 1.01, 0);
   const head = joint(torso, "Head", 0, .705, .02);
-  const skin = "#e8a679", skinLight = "#f1b68a", skinShadow = "#c38262";
-  const tweed = "#b7824e", lapel = "#c6955d", wool = "#3b6669";
-  const ivory = "#fff0cc", hair = "#c9c4b4", hairShadow = "#87888b", glasses = "#38323b";
+  const skin = "#dfb39b", skinLight = "#e4bba2", skinShadow = "#bb9382";
+  const tweed = "#515e65", lapel = "#627079", wool = "#98aab3";
+  const ivory = "#e1e7e8", hair = "#797c79", hairShadow = "#555958", glasses = "#505653";
+  head.scale.set(.84, .92, .88);
   for (const sign of [-1, 1]) {
     rod(professor, "#48505a", [sign * .12, .12, -.02], [sign * .13, 1.07, -.01], .109, .157);
     ball(professor, "#514342", sign * .125, .09, .08, .114, .076, .197);
@@ -295,27 +293,20 @@ window.buildLectureModels = function buildLectureModels(THREE, scene) {
     [-.06,.276,.177], [.18,.292,.189], [.48,.347,.196], [.575,.335,.166],
     [.632,.199,.123]
   ]);
-  // The shirt, waistcoat and broad notched lapels sit on distinct planes.
-  triangle(torso, ivory, [-.143,.623,.099], [.143,.623,.099], [0,.418,.221]);
-  triangle(torso, wool, [-.20,.54,.175], [0,.423,.226], [0,.045,.201]);
-  triangle(torso, wool, [.20,.54,.175], [0,.045,.201], [0,.423,.226]);
-  triangle(torso, wool, [-.20,.54,.175], [0,.045,.201], [-.155,.07,.182]);
-  triangle(torso, wool, [.20,.54,.175], [.155,.07,.182], [0,.045,.201]);
+  // A pale shirt inside the V of a charcoal jacket.
+  triangle(torso, wool, [-.119,.628,.137], [.119,.628,.137], [0,.327,.220]);
   for (const sign of [-1, 1]) {
-    triangle(torso, lapel, [sign * .162,.623,.115], [sign * .272,.527,.125], [sign * .150,.482,.196]);
-    triangle(torso, "#ce9d66", [sign * .225,.468,.171], [sign * .152,.517,.191], [sign * .025,.073,.21]);
-    triangle(torso, lapel, [sign * .152,.517,.191], [sign * .158,.619,.134], [sign * .025,.073,.21]);
+    triangle(torso, lapel, [sign * .144,.623,.143], [sign * .198,.522,.165], [sign * .012,.32,.223]);
+    triangle(torso, lapel, [sign * .144,.623,.143], [sign * .012,.32,.223], [sign * .106,.603,.157]);
   }
-  for (const y of [.13, .235, .338]) ball(torso, "#d9b784", .012, y, .218, .017, .017, .009);
-  box(torso, "#8a6248", .237, .31, .145, .115, .022, .032, 0, .29, .08);
+  for (const y of [.13, .248]) ball(torso, "#394448", .012, y, .201, .012, .012, .006);
+  box(torso, "#47545c", .237, .31, .145, .115, .022, .032, 0, .29, .08);
   rod(torso, "#405568", [.229,.33,.146], [.229,.394,.14], .012);
   rod(torso, "#ddb77c", [.245,.33,.145], [.242,.379,.142], .008);
   rod(torso, skinShadow, [0,.572,.02], [0,.76,.025], .115, .128);
   for (const sign of [-1, 1]) {
-    triangle(torso, ivory, [sign * .144,.645,.084], [sign * .016,.565,.184], [sign * .123,.526,.18]);
-    ball(torso, "#b44832", sign * .071, .571, .177, .084, .049, .035, 0, sign * .12, sign * .21);
+    triangle(torso, ivory, [sign * .113,.642,.105], [sign * .019,.592,.16], [sign * .085,.548,.177]);
   }
-  ball(torso, "#853f37", 0,.567,.209,.038,.041,.026);
 
   loft(head, skin, [
     [-.023,.085,.078,0,.025],[.025,.162,.135,0,.043],[.102,.234,.177,0,.044],
@@ -323,65 +314,65 @@ window.buildLectureModels = function buildLectureModels(THREE, scene) {
     [.53,.23,.181],[.564,.138,.117]
   ], 16);
   for (const sign of [-1, 1]) {
-    ball(head, skinShadow, sign * .294,.243,-.013,.075,.091,.059,0,0,sign * -.16);
-    ball(head, skinLight, sign * .302,.252,.001,.061,.076,.057);
+    ball(head, skinShadow, sign * .294,.243,-.013,.052,.076,.049,0,0,sign * -.16);
+    ball(head, skinLight, sign * .302,.252,.001,.048,.066,.047);
     ball(head, "#c18770", sign * .319,.249,.045,.025,.042,.012);
-    ball(head, "#e9a37e", sign * .175,.196,.182,.09,.044,.032,0,sign * .43);
+    
   }
-  // Swept-back silver hair, sculpted as a cap and a handful of large polygonal locks.
+  // Short salt-and-pepper hair, parted to one side.
   loft(head, hairShadow, [
     [.355,.286,.221,0,-.019],[.437,.305,.24,0,-.025],[.555,.27,.216,-.014,-.025],
     [.607,.16,.151,-.043,-.023],[.608,.071,.085,-.059,-.019]
   ], 14);
-  ball(head, hair, -.10,.491,.111,.210,.091,.101,0,-.16,-.29);
-  ball(head, "#dfd9c5", -.043,.548,.084,.188,.064,.110,0,-.25,-.22);
-  ball(head, "#c1beb2", .151,.490,.073,.151,.075,.143,0,.37,.39);
+  ball(head, hair, -.10,.491,.111,.19,.06,.09,0,-.16,-.29);
+  ball(head, "#858986", -.043,.548,.084,.17,.045,.10,0,-.25,-.22);
+  ball(head, "#737976", .151,.490,.073,.151,.075,.143,0,.37,.39);
   for (const sign of [-1, 1]) {
     ball(head, hairShadow, sign * .262,.364,.008,.062,.128,.140,0,0,sign * .16);
     ball(head, hair, sign * .288,.376,-.011,.07,.074,.121,0,0,sign * .38);
-    rod(head, hair, [sign * .254,.405,-.042], [sign * .383,.431,-.125], .066, .008, 5);
-    rod(head, "#b9b9ac", [sign * .258,.375,-.084], [sign * .373,.353,-.153], .061,.008,5);
+    rod(head, hair, [sign * .254,.405,-.042], [sign * .32,.431,-.125], .066, .008, 5);
+    rod(head, "#757b79", [sign * .258,.375,-.084], [sign * .316,.353,-.153], .061,.008,5);
   }
   const eyelids = [], brows = [];
   for (const sign of [-1, 1]) {
     const eye = joint(head, "Eye", sign * .133,.307,.227);
     eye.rotation.y = sign * .15;
     eyelids.push(eye);
-    ball(eye, ivory, 0,0,0,.088,.063,.032);
-    ball(eye, "#5e6051", -.004,-.001,.031,.033,.041,.012);
-    ball(eye, "#282630", -.004,-.001,.041,.020,.032,.009);
-    ball(eye, "#fff7dc", -.013,.014,.048,.009,.010,.003);
+    ball(eye, "#d8cdc1", 0,0,0,.070,.032,.025);
+    ball(eye, "#534d43", -.004,-.001,.031,.029,.030,.012);
+    ball(eye, "#302c29", -.004,-.001,.041,.020,.024,.008);
+    ball(eye, "#f9faf8", -.012,.009,.046,.006,.006,.003);
     const brow = joint(head, "Eyebrow", sign * .137,.392,.218);
     brows.push(brow);
     ball(brow, "#66646a", 0,0,0,.091,.025,.027,0,0,sign * .18);
-    ball(brow, "#b7b6aa", 0,.009,.012,.083,.015,.019,0,0,sign * .18);
+    ball(brow, "#787d79", 0,.006,.009,.075,.009,.014,0,0,sign * .18);
     // Eight pieces make an octagonal horn-rim; open frames keep the pupils bright.
     const cx = sign * .139, cy = .306;
     const corners = [[-.083,-.065],[.071,-.065],[.101,-.038],[.106,.039],
       [.080,.069],[-.070,.071],[-.103,.047],[-.106,-.036]];
     const ring = corners.map(([dx,dy]) => [cx + dx, cy + dy, .271 - Math.abs(cx + dx) * .125]);
-    for (let i = 0; i < ring.length; i++) rod(head, glasses, ring[i], ring[(i + 1) % ring.length], .012, .012, 6);
-    rod(head, glasses, [sign * .234,.325,.234], [sign * .303,.286,.002], .011,.012,6);
+    for (let i = 0; i < ring.length; i++) rod(head, glasses, ring[i], ring[(i + 1) % ring.length], .007, .007, 6);
+    rod(head, glasses, [sign * .234,.325,.234], [sign * .303,.286,.002], .007,.007,6);
   }
-  rod(head, glasses, [-.047,.322,.263], [.046,.322,.263], .011);
-  ball(head, skinLight, 0,.261,.257,.060,.078,.062);
-  ball(head, "#eda882", 0,.226,.293,.077,.052,.075);
+  rod(head, glasses, [-.047,.322,.263], [.046,.322,.263], .007);
+  ball(head, skinLight, 0,.261,.257,.047,.073,.054);
+  ball(head, "#d7ab96", 0,.226,.293,.051,.035,.046);
   for (const sign of [-1, 1]) {
-    ball(head, "#aa715e", sign * .045,.204,.323,.015,.007,.008);
-    ball(head, hair, sign * .054,.167,.238,.073,.021,.028,0,sign * .15,sign * .12);
+    ball(head, "#aa715e", sign * .030,.210,.323,.015,.007,.008);
+
   }
   const mouth = joint(head, "Speaking mouth", 0,.133,.224);
   ball(mouth, "#6c3636", 0,0,0,.069,.018,.016);
   ball(mouth, "#f9dfc3", 0,.009,.010,.054,.006,.008);
   ball(mouth, "#d78379", 0,-.009,.009,.038,.005,.008);
-  ball(head, "#df9f79", 0,.062,.184,.097,.040,.034);
+  ball(head, "#d9af98", 0,.062,.184,.075,.031,.023);
 
   function makeArm(sign) {
     const arm = joint(torso, "Upper arm", sign * .293,.549,.015);
     const elbow = [sign * .088,-.268,.074];
-    ball(arm, tweed, sign * .022,-.043,0,.112,.129,.114,0,0,sign * .12);
+    ball(arm, tweed, sign * .016,-.055,0,.099,.116,.101,0,0,sign * .12);
     rod(arm, tweed, [sign * .025,-.053,0], elbow,.101,.085,10);
-    ball(arm, "#a6764d", ...elbow,.086,.086,.09);
+    ball(arm, "#4d5b60", ...elbow,.086,.086,.09);
     const forearm = joint(arm, "Forearm", ...elbow);
     rod(forearm, tweed, [0,0,0], [sign * -.067,-.13,.175],.085,.066,10);
     rod(forearm, ivory, [sign * -.060,-.119,.161], [sign * -.074,-.15,.194],.067,.061,10);
@@ -420,23 +411,23 @@ window.buildLectureModels = function buildLectureModels(THREE, scene) {
     rod(hand, "#3c5266", sleeveEnd, [sign * .638,-.68,-.076],.176,.137,11);
     rod(hand, "#526d7b", [sign * .673,-.703,-.092],[sign * .606,-.642,-.067],.151,.138,12);
     rod(hand, "#304453", [sign * .621,-.655,-.068],[sign * .596,-.631,-.061],.136,.132,12);
-    rod(hand, "#db9d76", [sign * .616,-.663,-.077],wrist,.119,.117,10);
-    ball(hand, "#e0a37b", sign * .507,-.41,-.038,.157,.245,.107,0,sign * .20,-sign * .22);
-    ball(hand, "#da9973", sign * .490,-.265,-.072,.115,.173,.086);
+    rod(hand, "#c49a82", [sign * .616,-.663,-.077],wrist,.119,.117,10);
+    ball(hand, "#cfa78e", sign * .507,-.41,-.038,.157,.245,.107,0,sign * .20,-sign * .22);
+    ball(hand, "#c69e88", sign * .490,-.265,-.072,.115,.173,.086);
     for (let i = 0; i < 4; i++) {
       const y = -.377 + i * .122;
       const reach = .07 - Math.abs(i - 1.8) * .012;
-      rod(hand, "#e9ad84", [sign * .497,y - .047,-.073],[sign * .442,y,.005],.054,.051,9);
-      ball(hand, "#ebb189", sign * .428,y,.008,.060,.052,.059,0,sign * -.4);
-      rod(hand, "#e6a77f", [sign * .444,y,.014],[sign * (.412 - reach * .43),y + .002,.047],
+      rod(hand, "#d3ab94", [sign * .497,y - .047,-.073],[sign * .442,y,.005],.054,.051,9);
+      ball(hand, "#dcb69f", sign * .428,y,.008,.060,.052,.059,0,sign * -.4);
+      rod(hand, "#cfa98e", [sign * .444,y,.014],[sign * (.412 - reach * .43),y + .002,.047],
         .052,.039,9);
-      ball(hand, "#edb38d", sign * (.409 - reach * .39),y,.050,.037,.039,.034);
+      ball(hand, "#dcb59c", sign * (.409 - reach * .39),y,.050,.037,.039,.034);
     }
     // The broad thumb pad sits just outside the keypad, laid over the near bezel.
-    rod(hand, "#e5a27a", [sign * .533,-.45,.020],[sign * .464,-.31,.105],.090,.064,10);
-    rod(hand, "#efb389", [sign * .465,-.315,.104],[sign * .380,-.209,.113],.067,.051,10);
-    ball(hand, "#efb58e", sign * .377,-.204,.112,.055,.071,.050,0,0,-sign * .59);
-    ball(hand, "#f6c8a5", sign * .372,-.191,.147,.030,.036,.011,0,0,-sign * .60);
+    rod(hand, "#caa087", [sign * .533,-.45,.020],[sign * .464,-.31,.105],.090,.064,10);
+    rod(hand, "#d6ae96", [sign * .465,-.315,.104],[sign * .380,-.209,.113],.067,.051,10);
+    ball(hand, "#dcb59b", sign * .377,-.204,.112,.055,.071,.050,0,0,-sign * .59);
+    ball(hand, "#e4c5af", sign * .372,-.191,.147,.030,.036,.011,0,0,-sign * .60);
   }
 
   for (const [group, batch] of buckets) {
@@ -455,6 +446,6 @@ window.buildLectureModels = function buildLectureModels(THREE, scene) {
   return {
     professor, torso, head, mouth, eyelids, brows, leftArm, rightArm, leftForearm, rightForearm,
     phoneRig, phone, phoneFace, wrists, monitorGroup, monitorFace, monitorWidth, monitorHeight,
-    laptop, desk, room, furniture
+    boardFace, laptop, desk, room, furniture
   };
 };

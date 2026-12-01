@@ -17,7 +17,7 @@
 
   renderer.outputColorSpace = T.SRGBColorSpace;
   renderer.toneMapping = T.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.04;
+  renderer.toneMappingExposure = 1.06;
   // Software WebGL executes the shadow filter on the CPU. Use a cheaper first frame
   // there, then adapt to observed frame times. This check stays on the device.
   const gl = renderer.getContext();
@@ -25,15 +25,16 @@
   const softwareGL = gpuInfo && /swiftshader|llvmpipe|software rasterizer|basic render driver/i
     .test(gl.getParameter(gpuInfo.UNMASKED_RENDERER_WEBGL));
   const scene = new T.Scene();
-  scene.background = new T.Color(0xdcd9c9);
+  scene.background = new T.Color(0xdfe2de);
   const camera = new T.PerspectiveCamera(42, 1, .04, 45);
   scene.add(camera);
-  scene.add(new T.HemisphereLight(0xfff3dc, 0xc4abb0, 1.6));
-  const sun = new T.DirectionalLight(0xffe1ac, 2.65);
+  scene.add(new T.HemisphereLight(0xf3f7fa, 0xd0d1c9, 2.0));
+  const sun = new T.DirectionalLight(0xfffaf0, 1.53);
   sun.position.set(-5, 7, 4);
   sun.target.position.set(0, 1, .8);
   scene.add(sun, sun.target);
-  const sky = new T.DirectionalLight(0xc3e5ff, 1.05);
+  scene.add(new T.AmbientLight(0xf6f6f0, .38));
+  const sky = new T.DirectionalLight(0xe7eef1, .66);
   sky.position.set(4, 3, -2);
   scene.add(sky);
 
@@ -84,42 +85,54 @@
     const texture = new T.CanvasTexture(surface);
     texture.colorSpace = T.SRGBColorSpace;
     texture.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+    mesh.material.dispose();
     mesh.material = new T.MeshBasicMaterial({ map: texture, toneMapped: false });
     return { ctx: surface.getContext("2d"), texture };
   }
   const lcd = screenTexture(model.monitorFace, 1024, 536);
   const phone = screenTexture(model.phoneFace, 384, 630);
+  // The board is written once. Its lettering stays behind the lecturer throughout play.
+  const board = screenTexture(model.boardFace, 768, 340);
+  model.boardFace.material.transparent = true;
+  model.boardFace.material.depthWrite = false;
+  board.ctx.save();
+  board.ctx.rotate(-.012);
+  board.ctx.fillStyle = "#d9dfd2";
+  board.ctx.font = '44px "Yu Mincho", "Hiragino Mincho ProN", serif';
+  board.ctx.fillText("現代社会論", 44, 92);
+  board.ctx.fillRect(41, 108, 247, 2);
+  board.ctx.font = '30px "Yu Mincho", "Hiragino Mincho ProN", serif';
+  board.ctx.fillText("第４回　社会と参加", 48, 170);
+  board.ctx.restore();
+  board.texture.needsUpdate = true;
   const font = '"Yu Gothic", Meiryo, sans-serif';
   function line(ctx, text, x, y, size, color, maxWidth, align = "left") {
     ctx.fillStyle = color;
     ctx.textAlign = align;
-    ctx.font = "900 " + size + "px " + font;
+    ctx.font = "650 " + size + "px " + font;
     ctx.fillText(text, x, y, maxWidth);
   }
 
   function paintPhone() {
     const { ctx, texture } = phone;
-    const grad = ctx.createLinearGradient(0, 0, 384, 630);
-    grad.addColorStop(0, "#233d49");
-    grad.addColorStop(1, "#111c30");
-    ctx.fillStyle = grad;
+    ctx.fillStyle = "#edf1ed";
     ctx.fillRect(0, 0, 384, 630);
-    line(ctx, "出席確認", 24, 62, 31, "#fff1d2", 300);
-    ctx.fillStyle = "#f9c763";
-    ctx.fillRect(24, 78, 336, 6);
-    line(ctx, "受付待機中", 192, 180, 39, "#a6e3cb", 340, "center");
+    line(ctx, "学生ポータル", 24, 62, 29, "#225748", 330);
+    ctx.fillStyle = "#9aaea2";
+    ctx.fillRect(24, 78, 336, 2);
+    line(ctx, "出席登録", 192, 180, 45, "#24362d", 340, "center");
     for (let i = 0; i < 12; i++) {
       const x = 22 + i % 3 * 116;
       const y = 231 + Math.floor(i / 3) * 88;
-      ctx.fillStyle = i === 11 ? "#f4c56b" : "#f4e8ce";
+      ctx.fillStyle = i === 11 ? "#205747" : "#ffffff";
       ctx.fillRect(x, y, 105, 74);
-      line(ctx, ["1","2","3","4","5","6","7","8","9","⌫","0","提出"][i], x + 52, y + 49, 31, "#273043", 95, "center");
+      line(ctx, ["1","2","3","4","5","6","7","8","9","⌫","0","提出"][i], x + 52, y + 49, 31, i === 11 ? "#ffffff" : "#27372e", 95, "center");
     }
     texture.needsUpdate = true;
   }
   paintPhone();
 
-  const gauge = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ color: 0x8af2c7, toneMapped: false }));
+  const gauge = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ color: 0x38735c, toneMapped: false }));
   model.monitorFace.add(gauge);
   gauge.position.set(0, -model.monitorHeight * .439, .006);
   gauge.scale.y = model.monitorHeight * .033;
@@ -130,24 +143,48 @@
     gauge.position.x = (gauge.scale.x - full) * .5;
   }
 
+  // Keep the code sharp even when a slow GPU lowers the scene's pixel density.
+  const digits = document.createElement("div");
+  digits.className = "lcd-code";
+  digits.setAttribute("aria-hidden", "true");
+  digits.hidden = true;
+  room.append(digits);
+  const left = new T.Vector3(), right = new T.Vector3();
+  let codeNeedsLayout = false;
+  function placeDigits() {
+    left.set(-model.monitorWidth / 2, -.06, .006);
+    right.set(model.monitorWidth / 2, -.06, .006);
+    model.monitorFace.localToWorld(left).project(camera);
+    model.monitorFace.localToWorld(right).project(camera);
+    const dx = (right.x - left.x) * width / 2, dy = (left.y - right.y) * height / 2;
+    digits.style.left = (1 + (left.x + right.x) / 2) * width / 2 + "px";
+    digits.style.top = (1 - (left.y + right.y) / 2) * height / 2 + "px";
+    digits.style.fontSize = Math.hypot(dx, dy) * .132 + "px";
+    digits.style.transform = "translate(-50%, -50%) rotate(" + Math.atan2(dy, dx) + "rad)";
+    codeNeedsLayout = false;
+  }
+
   function setDisplay(mode, label, text) {
+    digits.hidden = mode !== "code";
+    if (!digits.hidden) {
+      digits.textContent = text;
+      codeNeedsLayout = true;
+    }
     const { ctx, texture } = lcd;
-    const dark = ["code", "ready", "wifi", "closed"].includes(mode);
-    ctx.fillStyle = dark ? "#112733" : "#faf4df";
+    ctx.fillStyle = "#f8faf6";
     ctx.fillRect(0, 0, 1024, 536);
-    ctx.fillStyle = dark ? "#203e4a" : "#204951";
-    ctx.fillRect(0, 0, 1024, 78);
-    ctx.fillStyle = dark ? "#85e6c2" : "#f3bc59";
-    ctx.fillRect(37, 23, 9, 33);
-    line(ctx, label, 62, 55, 37, "#faf6e8", 870);
+    ctx.fillStyle = "#245649";
+    ctx.fillRect(0, 0, 1024, 72);
+    line(ctx, label, 46, 49, 33, "#ffffff", 730);
+    line(ctx, "現代社会論", 973, 47, 24, "#eff5ef", 215, "right");
     gauge.visible = mode === "code";
     if (mode === "code" || mode === "ready") {
-      ctx.fillStyle = "#ebfff6";
+      ctx.fillStyle = "#172c24";
       ctx.font = "bold 142px Consolas, monospace";
       ctx.textAlign = "center";
-      ctx.fillText(text, 512, 345, 964);
+      if (mode === "ready") ctx.fillText(text, 512, 345, 964);
       if (mode === "code") {
-        ctx.fillStyle = "#374e55";
+        ctx.fillStyle = "#d3ded7";
         ctx.fillRect(56, 495, 912, 18);
         setGauge(1);
       }
@@ -155,18 +192,18 @@
       line(ctx, "出席タイム", 512, 259, 120, "#be342f", 942, "center");
       line(ctx, "スタート！！", 512, 430, 137, "#be342f", 964, "center");
     } else if (mode === "opening" || mode === "title") {
-      line(ctx, "本日の成績評価", 68, 207, 84, "#24444b", 890);
-      ctx.fillStyle = "#dcab54";
+      line(ctx, "本日の成績評価", 68, 199, 78, "#25352e", 890);
+      ctx.fillStyle = "#8fa69a";
       ctx.fillRect(70, 236, 880, 5);
       line(ctx, "出席回数", 76, 345, 61, "#344954", 530);
-      line(ctx, "100％", 939, 346, 76, "#a64830", 300, "right");
+      line(ctx, "100％", 939, 346, 76, "#205747", 300, "right");
       line(ctx, "授業の理解度", 76, 445, 55, "#344954", 530);
       line(ctx, "0％", 939, 445, 64, "#344954", 300, "right");
     } else {
       const [first, second] = text.split("\n");
-      const color = dark ? "#ffedce" : "#24444b";
+      const color = "#24382e";
       line(ctx, first, 512, second ? 280 : 321, mode === "closed" ? 124 : 89, color, 925, "center");
-      if (second) line(ctx, second, 512, 390, 53, dark ? "#ffc58b" : "#6e695e", 925, "center");
+      if (second) line(ctx, second, 512, 390, 53, "#4e6056", 925, "center");
     }
     texture.needsUpdate = true;
   }
@@ -197,6 +234,7 @@
     model.monitorGroup.position.x += .68 * portrait;
     model.monitorGroup.position.y += .38 * portrait;
     model.monitorGroup.scale.setScalar(1 + .18 * portrait);
+    codeNeedsLayout = true;
     refreshShots();
   }
 
@@ -212,8 +250,10 @@
     const top = tv.y + model.monitorHeight * model.monitorGroup.scale.y / 2;
     const narrow = 1 - smooth(.68, 1.45, camera.aspect);
     const midX = mix(-.78, -.43, narrow);
-    establishing = shot([.84, 1.63, 6.2], [midX, 1.65, .05], 7.55, 4.3, [tv.x,top,0], .105);
-    playing = shot([.04, 1.7, 5.72], [midX, 1.35, .06], 5.86, 5.35, [tv.x,top,0], .055);
+    establishing = shot([.10, 2.28, 9.52], [-.12, 1.56, .05], 17.8 - 6.5 * narrow, 6.9, [tv.x,top,0], .19);
+    // On portrait screens keep the professor above the expanded keypad.
+    playing = shot([.04, 1.7, 5.72], [midX + .16 * narrow, 1.35, .06],
+      6.55 - .56 * narrow, 5.35, [tv.x,top,0], mix(.055, .023, narrow));
     close = shot([1.5,1.75,3.18], [1.23,1.82,.72], 1.98, 1.95, [1.25,2.06,.75], .375);
     slide = shot([tv.x + .38,1.92,3.64], [tv.x, tv.y,0], model.monitorWidth * model.monitorGroup.scale.x * 1.17, 2.70, [tv.x,tv.y,0], .425);
   }
@@ -243,7 +283,7 @@
     let raised = 1, held = 1;
     if (screen === "title") {
       a = b = establishing;
-      raised = 0;
+      raised = held = 0;
     } else if (screen === "opening") {
       if (time < 1) a = b = establishing;
       else if (time < 2) { a = establishing; b = close; blend = smooth(1, 1.95, time); }
@@ -375,6 +415,7 @@
       lastRender = time;
       const elapsed = Math.max(0, time - entered);
       compose(elapsed);
+      if (!digits.hidden && codeNeedsLayout) placeDigits();
       animateProfessor(elapsed, time);
       if (time - lastShadow >= (screen === "opening" || screen === "ending" ? .11 : .26) || lastShadow < 0) {
         renderer.shadowMap.needsUpdate = true;
@@ -417,6 +458,7 @@
   window.lectureWorld = {
     setScreen(next) {
       screen = next;
+      if (next !== "play") digits.hidden = true;
       entered = nowSeconds();
       mood = "stern";
       talking = false;
@@ -426,7 +468,7 @@
     setDisplay, setGauge,
     setMood(next) { mood = next; moodSince = nowSeconds(); },
     setTalking(value) { talking = value; },
-    setUrgent(value) { urgent = value; gauge.material.color.set(value ? 0xff9269 : 0x8af2c7); },
+    setUrgent(value) { urgent = value; gauge.material.color.set(value ? 0xa74b3d : 0x38735c); },
   };
   wake();
 })();
