@@ -25,12 +25,12 @@ const SETTINGS = {
     ["本日の講義テーマ", "資料を読み解くための視点"],
   ],
   grades: [
-    { min: 20, grade: "S", comment: "すんばらしい　真面目" },
+    { min: 20, grade: "S", comment: "すんばらしい!" },
     { min: 16, grade: "A", comment: "いいね！" },
-    { min: 12, grade: "B", comment: "うーん普通　ちょっと授業聞いてた？" },
-    { min: 8, grade: "C", comment: "単位取れればいいやって思ってそう" },
-    { min: 4, grade: "D", comment: "授業半分くらいから単位を諦めましたね？あなた！" },
-    { min: 0, grade: "F", comment: "まあ、来年あるしね" },
+    { min: 12, grade: "B", comment: "うーん普通" },
+    { min: 8, grade: "C", comment: "単位取れればいいやって思っていませんか？" },
+    { min: 4, grade: "D", comment: "半分くらいから単位を諦めましたね？あなた！" },
+    { min: 0, grade: "F", comment: "来年に期待します" },
   ],
 };
 
